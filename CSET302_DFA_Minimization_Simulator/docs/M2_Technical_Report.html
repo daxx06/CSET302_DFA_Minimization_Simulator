@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>CSET302 M2 Technical Report — DFA Minimization Simulator</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 16mm 15mm 18mm 15mm;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Calibri, Arial, Helvetica, sans-serif;
+      font-size: 9.8pt;
+      line-height: 1.42;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    code, pre {
+      font-family: Menlo, Consolas, ui-monospace, monospace;
+      font-size: 8.6pt;
+    }
+    pre {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 8px 10px;
+      white-space: pre-wrap;
+      margin: 6px 0 10px;
+      page-break-inside: avoid;
+    }
+    .cover-box {
+      border: 1.5px solid #1e293b;
+      border-top: 6px solid #4338ca;
+      border-radius: 6px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      background: #f8fafc;
+    }
+    .course-tag {
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #4338ca;
+      text-transform: uppercase;
+    }
+    h1.doc-title {
+      margin: 4px 0 3px;
+      font-size: 17pt;
+      color: #0f172a;
+    }
+    .doc-sub {
+      margin: 0 0 10px;
+      font-size: 10.5pt;
+      color: #334155;
+      font-weight: 600;
+    }
+    .meta-grid {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.8pt;
+      background: #fff;
+    }
+    .meta-grid td {
+      border: 1px solid #cbd5e1;
+      padding: 4px 8px;
+    }
+    h2 {
+      font-size: 11.5pt;
+      color: #1e1b4b;
+      border-bottom: 1.5px solid #4338ca;
+      padding-bottom: 3px;
+      margin: 14px 0 7px;
+      page-break-after: avoid;
+    }
+    h3 {
+      font-size: 10pt;
+      color: #1e293b;
+      margin: 10px 0 4px;
+      page-break-after: avoid;
+    }
+    p {
+      margin: 0 0 6px;
+      text-align: justify;
+    }
+    ul, ol {
+      margin: 0 0 8px;
+      padding-left: 18px;
+    }
+    li {
+      margin-bottom: 3px;
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 6px 0 10px;
+      font-size: 8.5pt;
+      page-break-inside: avoid;
+    }
+    table.data-table th,
+    table.data-table td {
+      border: 1px solid #94a3b8;
+      padding: 4px 6px;
+      text-align: left;
+      vertical-align: top;
+    }
+    table.data-table th {
+      background: #eef2ff;
+      color: #1e1b4b;
+      font-weight: 700;
+    }
+    .center {
+      text-align: center !important;
+    }
+    .badge-pass {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-weight: 700;
+      font-size: 7.8pt;
+    }
+    .callout {
+      border-left: 3.5px solid #4338ca;
+      background: #eef2ff;
+      padding: 7px 10px;
+      margin: 7px 0 10px;
+      font-size: 9pt;
+      page-break-inside: avoid;
+    }
+    .figure {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 7px;
+      margin: 8px 0 12px;
+      background: #ffffff;
+      page-break-inside: avoid;
+      text-align: center;
+    }
+    .figure img {
+      width: 100%;
+      height: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      display: block;
+    }
+    .figure-cap {
+      margin-top: 5px;
+      font-size: 8.3pt;
+      color: #475569;
+      font-weight: 600;
+    }
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cover-box">
+    <div class="course-tag">CSET302 · Automata Theory and Computability · 3rd Year B.Tech.</div>
+    <h1 class="doc-title">DFA Minimization Simulator — Technical Report</h1>
+    <div class="doc-sub">Milestone-II: Implementation, Testing, Validation &amp; Theoretical Analysis (Topic #3)</div>
+    <table class="meta-grid">
+      <tr>
+        <td><strong>Tutorial Batch:</strong> Batch 65</td>
+        <td><strong>Group Size:</strong> 4 Members (Batch 65)</td>
+        <td><strong>Submission Window:</strong> 23–27 November 2026</td>
+      </tr>
+      <tr>
+        <td colspan="3">
+          <strong>Team Members:</strong>
+          1) Daksh Bhatnagar (S24CSU2466) &nbsp;|&nbsp;
+          2) Pranjal (S24CSU2452) &nbsp;|&nbsp;
+          3) Kushal Garg (S24CSEU2468) &nbsp;|&nbsp;
+          4) Rakesh Kukkadapu (S24CSEU2438)
+        </td>
+      </tr>
+      <tr>
+        <td colspan="3">
+          <strong>Algorithms Implemented:</strong> Reachability BFS · Myhill–Nerode Table-Filling · Equivalence Partition Refinement (Π₀ → Πₖ) · Quotient Construction · Product-DFA Equivalence Proof
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <h2>1. Abstract &amp; Problem Statement</h2>
+  <p>
+    Deterministic Finite Automata (DFAs) synthesized from regular expressions, subset construction, or manual engineering frequently contain redundant components—specifically <strong>unreachable states</strong> and <strong>indistinguishable (equivalent) states</strong>. Minimizing a DFA reduces memory and transition-table footprint while preserving the exact recognized language <em>L(M)</em>.
+  </p>
+  <p>
+    This project presents an interactive, zero-dependency Python and SVG web simulator for <strong>DFA Minimization</strong> aligned with the CSET302 technical standard:
+    <code>User Input → Algorithm → Step-by-Step Processing / Visualization → Result → Validation</code>.
+    Unlike tools that output only a final minimized table, our simulator executes <strong>both</strong> Myhill–Nerode Table-Filling and Moore-style Partition Refinement side-by-side, tracks every witness string and state-signature split, constructs the quotient automaton <em>M′</em>, and formally proves language equivalence <em>L(M) = L(M′)</em> via Product-DFA reachability.
+  </p>
+
+  <h2>2. Automata Theory Foundation &amp; Formal Specification</h2>
+  <p>
+    A DFA is formally defined as a 5-tuple <code>M = (Q, Σ, δ, q₀, F)</code> where <code>Q</code> is a finite non-empty set of states, <code>Σ</code> is a finite input alphabet (<code>ε ∉ Σ</code>), <code>δ : Q × Σ → Q</code> is a total transition function, <code>q₀ ∈ Q</code> is the start state, and <code>F ⊆ Q</code> is the set of accepting states.
+  </p>
+  <ol>
+    <li><strong>Reachability Pruning:</strong> Define <code>Q_reach = { q ∈ Q | ∃w ∈ Σ*, δ̂(q₀, w) = q }</code>. Any state in <code>Q \ Q_reach</code> cannot influence acceptance and is removed before equivalence analysis.</li>
+    <li><strong>Myhill–Nerode Equivalence (≡_M):</strong> Two reachable states <code>p, q ∈ Q_reach</code> are equivalent (<code>p ≡_M q</code>) iff for every suffix <code>w ∈ Σ*</code>, <code>δ̂(p, w) ∈ F ⇔ δ̂(q, w) ∈ F</code>.</li>
+    <li><strong>Quotient Automaton (M′ = M / ≡_M):</strong> Let <code>[q]</code> denote the equivalence class of <code>q</code>. Then <code>Q′ = { [q] | q ∈ Q_reach }</code>, <code>q₀′ = [q₀]</code>, <code>F′ = { [q] | q ∈ F ∩ Q_reach }</code>, and <code>δ′([q], a) = [δ(q, a)]</code>. By the Myhill–Nerode Theorem, <code>M′</code> is minimal and unique up to state isomorphism.</li>
+  </ol>
+
+  <h2>3. Existing Tools Review &amp; Feasibility</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:20%;">Existing Tool</th>
+        <th style="width:35%;">Capabilities</th>
+        <th style="width:45%;">Identified Limitations &amp; Our Improvement</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>JFLAP</strong></td>
+        <td>Desktop Java GUI supporting FA, PDA, TM, and DFA state minimization.</td>
+        <td>Requires JVM; lacks interactive witness-string pair inspection, simultaneous Πₖ signature tables, and automated Product-DFA equivalence proofs.</td>
+      </tr>
+      <tr>
+        <td><strong>Web FSM Visualizers</strong></td>
+        <td>Browser state-diagram editing and single-string simulation.</td>
+        <td>Typically omit step-by-step Table-Filling matrices or unreachable accepting-state pruning diagnostics.</td>
+      </tr>
+      <tr>
+        <td><strong><code>automata-lib</code> (Python)</strong></td>
+        <td>Programmatic Python API with <code>DFA.minify()</code>.</td>
+        <td>Headless library with no visual UI, step playback, or pedagogical split breakdown.</td>
+      </tr>
+      <tr>
+        <td><strong>CSET302 Simulator (Ours)</strong></td>
+        <td>Zero-dependency Python backend + interactive browser SVG/matrix frontend.</td>
+        <td>Runs offline via Python 3.9+ stdlib; cross-verifies dual algorithms, provides clickable witness cells, interactive graph dragging, and an 8-case validation suite.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>4. System Architecture &amp; Methodology</h2>
+  <div class="figure">
+    <svg viewBox="0 0 760 125" style="width:100%;max-height:115px;display:block;margin:0 auto;">
+      <defs>
+        <marker id="rep-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#4338ca"/>
+        </marker>
+      </defs>
+      <rect x="8" y="25" width="128" height="66" rx="7" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5"/>
+      <text x="72" y="48" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e1b4b">1. User Input</text>
+      <text x="72" y="64" text-anchor="middle" font-size="8.5" fill="#334155">Builder / DSL / JSON</text>
+      <text x="72" y="77" text-anchor="middle" font-size="8.5" fill="#334155">Validate &amp; DEAD Trap</text>
+
+      <line x1="136" y1="58" x2="160" y2="58" stroke="#4338ca" stroke-width="1.8" marker-end="url(#rep-arr)"/>
+
+      <rect x="163" y="25" width="128" height="66" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+      <text x="227" y="48" text-anchor="middle" font-size="10.5" font-weight="700" fill="#064e3b">2. Reachability</text>
+      <text x="227" y="64" text-anchor="middle" font-size="8.5" fill="#334155">BFS from q₀</text>
+      <text x="227" y="77" text-anchor="middle" font-size="8.5" fill="#334155">Prune Unreachable</text>
+
+      <line x1="291" y1="58" x2="315" y2="58" stroke="#4338ca" stroke-width="1.8" marker-end="url(#rep-arr)"/>
+
+      <rect x="318" y="15" width="142" height="86" rx="7" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+      <text x="389" y="37" text-anchor="middle" font-size="10.5" font-weight="700" fill="#78350f">3. Dual Minimization</text>
+      <text x="389" y="54" text-anchor="middle" font-size="8.5" fill="#334155">A) Table-Filling (×ₖ)</text>
+      <text x="389" y="68" text-anchor="middle" font-size="8.5" fill="#334155">B) Partition Π₀ → Πₖ</text>
+      <text x="389" y="84" text-anchor="middle" font-size="8" font-weight="700" fill="#92400e">Cross-Verify Agreement</text>
+
+      <line x1="460" y1="58" x2="484" y2="58" stroke="#4338ca" stroke-width="1.8" marker-end="url(#rep-arr)"/>
+
+      <rect x="487" y="25" width="122" height="66" rx="7" fill="#eef2ff" stroke="#4338ca" stroke-width="1.5"/>
+      <text x="548" y="48" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1e1b4b">4. Quotient M′</text>
+      <text x="548" y="64" text-anchor="middle" font-size="8.5" fill="#334155">Build M0..Mk, δ′</text>
+      <text x="548" y="77" text-anchor="middle" font-size="8.5" font-size="8.5" fill="#334155">Render SVG &amp; Metrics</text>
+
+      <line x1="609" y1="58" x2="633" y2="58" stroke="#4338ca" stroke-width="1.8" marker-end="url(#rep-arr)"/>
+
+      <rect x="636" y="25" width="116" height="66" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+      <text x="694" y="48" text-anchor="middle" font-size="10.5" font-weight="700" fill="#064e3b">5. Validation</text>
+      <text x="694" y="64" text-anchor="middle" font-size="8.5" fill="#334155">Product-DFA Proof</text>
+      <text x="694" y="77" text-anchor="middle" font-size="8.5" fill="#334155">String Trace &amp; Suite</text>
+    </svg>
+    <div class="figure-cap">Figure 1: End-to-End 5-Stage Simulator Architecture (Python HTTP Engine + Browser SVG UI)</div>
+  </div>
+
+  <h2>5. Algorithms &amp; Complexity Summary</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Module</th>
+        <th>Algorithm</th>
+        <th>Time Complexity</th>
+        <th>Key Invariant / Output</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>reachability.py</code></td>
+        <td>Breadth-First Search from <code>q₀</code></td>
+        <td><code>O(|Q| · |Σ|)</code></td>
+        <td>Removes unreachable states (including unreachable accepting cycles) prior to partitioning.</td>
+      </tr>
+      <tr>
+        <td><code>table_filling.py</code></td>
+        <td>Synchronous Myhill–Nerode Table-Filling</td>
+        <td><code>O(|Σ| · n³)</code></td>
+        <td>Pass <code>k</code> marks pairs with shortest distinguishing string of length <code>k</code>; Union-Find extracts classes.</td>
+      </tr>
+      <tr>
+        <td><code>partition_refinement.py</code></td>
+        <td>Iterative <code>k</code>-Equivalence Signature Splitting</td>
+        <td><code>O(|Σ| · n²)</code></td>
+        <td>Refines <code>Π₀ = {Q \ F, F}</code> until <code>Πₖ₊₁ = Πₖ</code>; handles <code>F = ∅</code> and <code>F = Q</code> cleanly.</td>
+      </tr>
+      <tr>
+        <td><code>quotient.py</code></td>
+        <td>Quotient Construction + Consistency Check</td>
+        <td><code>O(|Σ| · n)</code></td>
+        <td>Asserts Table-Filling == Partition Refinement and verifies deterministic transition invariance per block.</td>
+      </tr>
+      <tr>
+        <td><code>equivalence.py</code></td>
+        <td>Product-DFA BFS over <code>Q × Q′</code></td>
+        <td><code>O(|Σ| · |Q| · |Q′|)</code></td>
+        <td>Mathematically proves <code>L(M) = L(M′)</code> over all strings in <code>Σ*</code> (or emits shortest counterexample).</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="page-break"></div>
+
+  <h2>6. Implementation &amp; Code Structure</h2>
+  <p>
+    The codebase is organized cleanly into a modular backend package (<code>dfa_engine/</code>), an offline-capable interactive frontend (<code>static/</code>), and an automated verification suite (<code>tests/</code>), requiring zero external third-party packages at runtime (Python 3.9+ standard library only):
+  </p>
+  <ul>
+    <li><code>run_simulator.py</code> &amp; <code>dfa_engine/server.py</code>: Binds a thread-safe local HTTP server, opens the browser automatically, and exposes JSON endpoints (<code>/api/presets</code>, <code>/api/minimize</code>, <code>/api/trace</code>, <code>/api/parse-dsl</code>, <code>/api/validate-suite</code>).</li>
+    <li><code>dfa_engine/models.py</code>: Enforces 5-tuple invariants, rejects <code>ε</code> in DFA alphabets, parses text DSL, and reports structured missing transitions with collision-free <code>DEAD</code>/<code>TRAP</code> state completion.</li>
+    <li><code>static/js/graph.js</code> &amp; <code>static/js/stepper.js</code>: Implements BFS layered graph layout, draggable SVG nodes, parallel edge aggregation, symmetric bidirectional arcs, non-overlapping self-loops, equivalence-class color synchronization, and unified playback controls.</li>
+  </ul>
+
+  <h2>7. Live Simulator Output &amp; Screenshots</h2>
+
+  <div class="figure">
+    <img src="screenshots/02_diagrams_hopcroft_8state.png" alt="Diagrams and Reachability BFS View" />
+    <div class="figure-cap">Figure 2: Hopcroft–Ullman 8-State DFA (A..H → 5 states). State D is pruned in Phase 1 (dashed red), while {A, E} and {B, H} merge into M0 and M1 (37.5% reduction; Product-DFA proof over 7 pairs).</div>
+  </div>
+
+  <div class="figure">
+    <img src="screenshots/03_table_filling.png" alt="Myhill-Nerode Table Filling Matrix" />
+    <div class="figure-cap">Figure 3: Myhill–Nerode Distinguishability Matrix showing Pass 0 (×₀), Pass 1 (×₁), Pass 2 (×₂), unmarked equivalent pairs (E, A) and (H, B), and clicked Pair Witness Inspector for (G, A) showing witness string '01'.</div>
+  </div>
+
+  <div class="callout">
+    <strong>Walkthrough of Figure 2 &amp; Figure 3 (Hopcroft–Ullman Benchmark):</strong>
+    <ul style="margin:4px 0 0;padding-left:18px;">
+      <li><strong>Phase 1 (Reachability BFS):</strong> Starting from <code>A</code>, BFS visits <code>{A, B, F, G, C, E, H}</code>; state <code>D</code> has zero incoming paths from <code>A</code> and is pruned.</li>
+      <li><strong>Phase 2A (Table-Filling):</strong> Pass 0 marks 6 pairs involving accepting state <code>C</code>; Pass 1 marks 11 pairs distinguishable by a 1-symbol suffix; Pass 2 marks <code>(G, A)</code> and <code>(G, E)</code> via witness <code>'01'</code>; Pass 3 converges leaving <code>(E, A)</code> and <code>(H, B)</code> equivalent.</li>
+      <li><strong>Phase 2B (Partition Refinement):</strong> <code>Π₀ = {{A,B,E,F,G,H}, {C}}</code> refines to <code>Π₁ = {{A,E,G}, {B,H}, {C}, {F}}</code>, then <code>Π₂ = {{A,E}, {B,H}, {C}, {F}, {G}}</code>, matching Table-Filling 100%.</li>
+    </ul>
+  </div>
+
+  <div class="page-break"></div>
+
+  <div class="figure">
+    <img src="screenshots/04_partition_refinement.png" alt="Partition Refinement Signatures and Split History" />
+    <div class="figure-cap">Figure 4: Partition Refinement view displaying color-coded blocks Π₃ = {{A, E}, {B, H}, {C}, {F}, {G}}, per-state transition signatures, and cumulative split reasoning history.</div>
+  </div>
+
+  <div class="figure">
+    <img src="screenshots/05_quotient_mapping.png" alt="Quotient DFA and State Mapping" />
+    <div class="figure-cap">Figure 5: Quotient DFA M′ formal 5-tuple, state-equivalence reduction mapping (Merged / Unique / Unreachable Removed), and side-by-side transition tables.</div>
+  </div>
+
+  <div class="page-break"></div>
+
+  <h2>8. Testing, Edge Cases &amp; Validation Results</h2>
+  <p>
+    Both automated unit/API tests (<code>python3 -m unittest discover -s tests -v</code>: <strong>9/9 passed</strong>) and the built-in 8-case interactive validation suite (<strong>8/8 passed</strong>) verify expected outputs against simulator results across normal benchmarks and formal edge cases.
+  </p>
+
+  <div class="figure">
+    <img src="screenshots/06_validation_suite.png" alt="Synchronized String Trace and 8-Case Validation Suite" />
+    <div class="figure-cap">Figure 6: Synchronized String Equivalence Tracer on input '01' (M and M′ trace in lockstep) and Automated 8/8 Expected-vs-Generated Validation Suite results.</div>
+  </div>
+
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Test Case</th>
+        <th>Category</th>
+        <th class="center">|Q|</th>
+        <th class="center">Unreachable (Exp/Act)</th>
+        <th class="center">|Q′| (Exp/Act)</th>
+        <th class="center">Product Proof</th>
+        <th class="center">Strings</th>
+        <th class="center">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1. Classic 6-State DFA (Ends with '01')</td>
+        <td>Normal</td>
+        <td class="center">6</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">3 / 3</td>
+        <td class="center">Proven (6)</td>
+        <td class="center">11/11</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>2. Hopcroft–Ullman Textbook 8-State DFA</td>
+        <td>Textbook + Unreachable</td>
+        <td class="center">8</td>
+        <td class="center">D / D</td>
+        <td class="center">5 / 5</td>
+        <td class="center">Proven (7)</td>
+        <td class="center">11/11</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>3. Unreachable Accepting Cycle + Merge</td>
+        <td>Edge Case</td>
+        <td class="center">7</td>
+        <td class="center">u1, u2 / u1, u2</td>
+        <td class="center">2 / 2</td>
+        <td class="center">Proven (5)</td>
+        <td class="center">8/8</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>4. Already Minimal DFA (Divisible by 3)</td>
+        <td>Edge Case</td>
+        <td class="center">3</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">3 / 3</td>
+        <td class="center">Proven (3)</td>
+        <td class="center">9/9</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>5. All States Accepting (F = Q)</td>
+        <td>Edge Case</td>
+        <td class="center">4</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">1 / 1</td>
+        <td class="center">Proven (4)</td>
+        <td class="center">5/5</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>6. No Accepting States (F = ∅)</td>
+        <td>Edge Case</td>
+        <td class="center">4</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">1 / 1</td>
+        <td class="center">Proven (4)</td>
+        <td class="center">5/5</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>7. Partial DFA → DEAD Trap Completion</td>
+        <td>Edge Case</td>
+        <td class="center">5</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">4 / 4</td>
+        <td class="center">Proven (5)</td>
+        <td class="center">10/10</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+      <tr>
+        <td>8. Three-Symbol Alphabet {a, b, c}</td>
+        <td>Multi-Symbol</td>
+        <td class="center">6</td>
+        <td class="center">∅ / ∅</td>
+        <td class="center">3 / 3</td>
+        <td class="center">Proven (6)</td>
+        <td class="center">12/12</td>
+        <td class="center"><span class="badge-pass">PASS</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>9. Individual Contribution &amp; Teamwork</h2>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:28%;">Team Member (Batch 65)</th>
+        <th style="width:30%;">Assigned Modules</th>
+        <th style="width:42%;">Key Contribution &amp; Deliverables</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Daksh Bhatnagar</strong> (S24CSU2466)</td>
+        <td><code>models.py</code>, <code>reachability.py</code>, <code>server.py</code>, <code>run_simulator.py</code></td>
+        <td>System architecture, formal 5-tuple validator, partial-DFA <code>DEAD</code> trap completion, DSL parser, BFS reachability pruning, local HTTP JSON server.</td>
+      </tr>
+      <tr>
+        <td><strong>Pranjal</strong> (S24CSU2452)</td>
+        <td><code>table_filling.py</code>, Matrix Witness UI</td>
+        <td>Synchronous Myhill–Nerode distinguishability matrix, Pass 0/k witness string reconstruction, Union-Find equivalence extraction, clickable cell inspector.</td>
+      </tr>
+      <tr>
+        <td><strong>Kushal Garg</strong> (S24CSEU2468)</td>
+        <td><code>partition_refinement.py</code>, <code>quotient.py</code></td>
+        <td><code>Π₀ → Πₖ</code> signature refinement engine, split reason history, edge-case handling (<code>F=∅</code>, <code>F=Q</code>), quotient DFA synthesis, dual-algorithm assertions.</td>
+      </tr>
+      <tr>
+        <td><strong>Rakesh Kukkadapu</strong> (S24CSEU2438)</td>
+        <td><code>equivalence.py</code>, <code>presets.py</code>, <code>static/js/*</code>, <code>tests/*</code></td>
+        <td>Product-DFA BFS equivalence proof, synchronized string tracer, layered draggable SVG renderer, 8-case validation suite, and 9/9 automated unit/API tests.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>10. Limitations &amp; Conclusion</h2>
+  <p>
+    <strong>Limitations:</strong> The simulator targets deterministic finite automata; non-deterministic automata (NFAs / ε-NFAs) must first undergo subset construction, and partial DFAs require enabling the built-in <code>DEAD</code> state completion option. Additionally, synchronous Table-Filling trades Hopcroft's <code>O(|Σ| n log n)</code> worklist optimization for clear <code>O(|Σ| n³)</code> shortest-witness educational passes, which is ideal for classroom automata up to ~25 states.
+  </p>
+  <p>
+    <strong>Conclusion:</strong> We successfully designed, implemented, and verified a complete CSET302 DFA Minimization Simulator satisfying all M1/M2 requirements. By combining BFS pruning, dual Table-Filling and Partition Refinement visualizations, quotient synthesis, and formal Product-DFA equivalence verification, the tool bridges formal Automata Theory proofs with interactive visual intuition.
+  </p>
+
+</body>
+</html>

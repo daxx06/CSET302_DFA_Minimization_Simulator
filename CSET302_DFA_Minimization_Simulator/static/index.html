@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DFA Minimization Simulator — CSET302 Automata Theory</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">CSET302</div>
+        <div>
+          <h1>DFA Minimization Simulator</h1>
+          <p class="brand-sub">Reachability (BFS) · Myhill–Nerode Table-Filling · Partition Refinement · Equivalence Verification</p>
+        </div>
+      </div>
+      <div class="pipeline-pills" aria-label="Simulator Workflow">
+        <span class="pipe-pill active" data-pipe="input">1. Input</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-pill" data-pipe="reachability">2. Reachability</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-pill" data-pipe="algorithms">3. Table / Partition</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-pill" data-pipe="quotient">4. Minimized DFA</span>
+        <span class="pipe-arrow">→</span>
+        <span class="pipe-pill" data-pipe="validation">5. Validation</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: DYNAMIC INPUT & BUILDER -->
+    <aside class="panel input-panel">
+      <div class="panel-header">
+        <div>
+          <h2>1. DFA Input Builder</h2>
+          <p class="muted">Define M = (Q, Σ, δ, q₀, F) via presets, interactive table, DSL, or JSON</p>
+        </div>
+      </div>
+
+      <div class="preset-box">
+        <label for="preset-select">Load Curated Example / Edge Case</label>
+        <div class="preset-row">
+          <select id="preset-select"></select>
+          <button id="btn-load-preset" class="btn btn-secondary" type="button">Load</button>
+        </div>
+        <p id="preset-desc" class="preset-desc"></p>
+      </div>
+
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="table" type="button">Interactive Editor</button>
+        <button class="mode-tab" data-mode="dsl" type="button">Text DSL</button>
+        <button class="mode-tab" data-mode="json" type="button">JSON</button>
+      </div>
+
+      <!-- Interactive Editor -->
+      <div id="editor-table-pane" class="editor-pane active">
+        <div class="field-group">
+          <div class="field-row">
+            <label for="input-new-state">States (Q)</label>
+            <div class="inline-add">
+              <input id="input-new-state" type="text" placeholder="e.g. q6" maxlength="14" />
+              <button id="btn-add-state" class="btn btn-small" type="button">+ State</button>
+            </div>
+          </div>
+          <div id="states-chips" class="chip-list"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-row">
+            <label for="input-new-symbol">Alphabet (Σ)</label>
+            <div class="inline-add">
+              <input id="input-new-symbol" type="text" placeholder="e.g. 2 or c" maxlength="8" />
+              <button id="btn-add-symbol" class="btn btn-small" type="button">+ Symbol</button>
+            </div>
+          </div>
+          <div id="alphabet-chips" class="chip-list"></div>
+        </div>
+
+        <div class="field-group">
+          <label>Transition Table δ(q, a) &amp; Role Selection</label>
+          <div class="table-scroll">
+            <table id="builder-table" class="builder-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- DSL Editor -->
+      <div id="editor-dsl-pane" class="editor-pane">
+        <label for="dsl-textarea">Text DSL Format (<code>q, symbol -&gt; next</code>)</label>
+        <textarea id="dsl-textarea" rows="13" spellcheck="false"></textarea>
+        <div class="pane-actions">
+          <button id="btn-apply-dsl" class="btn btn-secondary btn-small" type="button">Sync DSL → Builder</button>
+        </div>
+      </div>
+
+      <!-- JSON Editor -->
+      <div id="editor-json-pane" class="editor-pane">
+        <label for="json-textarea">Formal JSON Specification</label>
+        <textarea id="json-textarea" rows="13" spellcheck="false"></textarea>
+        <div class="pane-actions">
+          <button id="btn-apply-json" class="btn btn-secondary btn-small" type="button">Sync JSON → Builder</button>
+          <button id="btn-copy-json" class="btn btn-ghost btn-small" type="button">Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="checkbox-label">
+          <input id="chk-autocomplete" type="checkbox" />
+          <span>Auto-complete missing transitions with <code>DEAD</code> trap state</span>
+        </label>
+      </div>
+
+      <div id="error-banner" class="error-banner hidden" role="alert"></div>
+
+      <div class="primary-actions">
+        <button id="btn-minimize" class="btn btn-primary" type="button">Run DFA Minimization</button>
+        <button id="btn-clear-dfa" class="btn btn-ghost" type="button">Minimal 2-State Blank</button>
+      </div>
+    </aside>
+
+    <!-- RIGHT COLUMN: RESULTS, VISUALIZATION, STEP-BY-STEP, VALIDATION -->
+    <section class="panel main-stage">
+      <!-- KPI Summary Strip -->
+      <div id="kpi-strip" class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">Original States</span>
+          <strong id="kpi-orig" class="kpi-value">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Unreachable Removed</span>
+          <strong id="kpi-unreach" class="kpi-value">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Equivalent Merged</span>
+          <strong id="kpi-merged" class="kpi-value">—</strong>
+        </div>
+        <div class="kpi-card kpi-highlight">
+          <span class="kpi-label">Minimized States</span>
+          <strong id="kpi-min" class="kpi-value">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Reduction</span>
+          <strong id="kpi-pct" class="kpi-value">—</strong>
+        </div>
+        <div class="kpi-card kpi-proof" id="kpi-proof-card">
+          <span class="kpi-label">Equivalence Proof</span>
+          <strong id="kpi-proof" class="kpi-value">—</strong>
+        </div>
+      </div>
+
+      <!-- Stage Navigation Tabs -->
+      <div class="stage-tabs" role="tablist">
+        <button class="stage-tab active" data-tab="diagrams" type="button">Diagrams &amp; Reachability</button>
+        <button class="stage-tab" data-tab="table-filling" type="button">Table-Filling (Myhill–Nerode)</button>
+        <button class="stage-tab" data-tab="partition" type="button">Partition Refinement (Πₖ)</button>
+        <button class="stage-tab" data-tab="quotient" type="button">Quotient DFA &amp; Mapping</button>
+        <button class="stage-tab" data-tab="validation" type="button">String Tester &amp; Validation Suite</button>
+      </div>
+
+      <!-- TAB 1: DIAGRAMS & PHASE 1 REACHABILITY -->
+      <div id="tab-diagrams" class="tab-panel active">
+        <div class="stepper-bar">
+          <div class="stepper-controls">
+            <button id="bfs-reset" class="btn btn-small btn-secondary" type="button">⏮ Reset</button>
+            <button id="bfs-prev" class="btn btn-small btn-secondary" type="button">◀ Prev</button>
+            <button id="bfs-play" class="btn btn-small btn-primary" type="button">▶ Play BFS</button>
+            <button id="bfs-next" class="btn btn-small btn-secondary" type="button">Next ▶</button>
+            <button id="bfs-end" class="btn btn-small btn-secondary" type="button">Final ⏭</button>
+          </div>
+          <div class="stepper-status">
+            <span id="bfs-step-label" class="step-badge">Step 0 / 0</span>
+            <label class="toggle-inline">
+              <input id="chk-color-classes" type="checkbox" checked />
+              <span>Color nodes by equivalence class</span>
+            </label>
+          </div>
+        </div>
+        <div id="bfs-description" class="step-narrative">Run minimization to inspect reachability BFS and state diagrams.</div>
+        <div id="bfs-queue-strip" class="bfs-queue-strip"></div>
+
+        <div class="diagrams-grid">
+          <div class="diagram-card">
+            <div class="diagram-card-head">
+              <h3>Original DFA <span class="badge-sub">M</span></h3>
+              <div class="diagram-tools">
+                <button id="btn-reset-orig-layout" class="btn btn-ghost btn-tiny" type="button">Reset Layout</button>
+                <button id="btn-export-orig-svg" class="btn btn-ghost btn-tiny" type="button">Export SVG</button>
+              </div>
+            </div>
+            <svg id="svg-original" class="dfa-svg" viewBox="0 0 600 320"></svg>
+          </div>
+
+          <div class="diagram-card">
+            <div class="diagram-card-head">
+              <h3>Minimized Quotient DFA <span class="badge-sub">M′</span></h3>
+              <div class="diagram-tools">
+                <button id="btn-reset-min-layout" class="btn btn-ghost btn-tiny" type="button">Reset Layout</button>
+                <button id="btn-export-min-svg" class="btn btn-ghost btn-tiny" type="button">Export SVG</button>
+              </div>
+            </div>
+            <svg id="svg-minimized" class="dfa-svg" viewBox="0 0 600 320"></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TABLE-FILLING (MYHILL-NERODE) -->
+      <div id="tab-table-filling" class="tab-panel">
+        <div class="stepper-bar">
+          <div class="stepper-controls">
+            <button id="tf-reset" class="btn btn-small btn-secondary" type="button">⏮ Pass 0</button>
+            <button id="tf-prev" class="btn btn-small btn-secondary" type="button">◀ Prev Pass</button>
+            <button id="tf-play" class="btn btn-small btn-primary" type="button">▶ Animate Passes</button>
+            <button id="tf-next" class="btn btn-small btn-secondary" type="button">Next Pass ▶</button>
+            <button id="tf-end" class="btn btn-small btn-secondary" type="button">Final ⏭</button>
+          </div>
+          <div class="stepper-status">
+            <span id="tf-step-label" class="step-badge">Pass 0 / 0</span>
+          </div>
+        </div>
+        <div id="tf-description" class="step-narrative"></div>
+
+        <div class="tf-layout">
+          <div class="tf-matrix-wrap">
+            <h3>Myhill–Nerode Distinguishability Matrix</h3>
+            <p class="muted">Click any cell <code>(p, q)</code> to inspect its formal witness string or equivalence proof.</p>
+            <div id="tf-matrix-container" class="tf-matrix-container"></div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch swatch-p0"></span>Pass 0 (ε)</span>
+              <span class="legend-item"><span class="swatch swatch-p1"></span>Pass 1 (|w|=1)</span>
+              <span class="legend-item"><span class="swatch swatch-p2"></span>Pass 2+ (|w|≥2)</span>
+              <span class="legend-item"><span class="swatch swatch-eq"></span>Unmarked (Equivalent ~)</span>
+            </div>
+          </div>
+
+          <div class="tf-sidebar">
+            <div class="info-card">
+              <h4>Pair Witness Inspector</h4>
+              <div id="tf-cell-inspector" class="inspector-body">
+                Click any cell in the triangular table to see why those two states are distinguishable or equivalent.
+              </div>
+            </div>
+            <div class="info-card">
+              <h4>Pass Log</h4>
+              <ul id="tf-pass-log" class="pass-log"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PARTITION REFINEMENT -->
+      <div id="tab-partition" class="tab-panel">
+        <div class="stepper-bar">
+          <div class="stepper-controls">
+            <button id="pr-reset" class="btn btn-small btn-secondary" type="button">⏮ Π₀</button>
+            <button id="pr-prev" class="btn btn-small btn-secondary" type="button">◀ Prev Π</button>
+            <button id="pr-play" class="btn btn-small btn-primary" type="button">▶ Animate Πₖ</button>
+            <button id="pr-next" class="btn btn-small btn-secondary" type="button">Next Π ▶</button>
+            <button id="pr-end" class="btn btn-small btn-secondary" type="button">Final ⏭</button>
+          </div>
+          <div class="stepper-status">
+            <span id="pr-step-label" class="step-badge">Π₀</span>
+          </div>
+        </div>
+        <div id="pr-description" class="step-narrative"></div>
+
+        <div class="pr-blocks-card">
+          <h3>Current Partition Blocks</h3>
+          <div id="pr-blocks-container" class="pr-blocks-container"></div>
+        </div>
+
+        <div class="pr-grid">
+          <div class="info-card">
+            <h4>State Transition Signatures</h4>
+            <div class="table-scroll">
+              <table id="pr-signature-table" class="data-table"></table>
+            </div>
+          </div>
+          <div class="info-card">
+            <h4>Split Reasoning &amp; History</h4>
+            <div id="pr-split-log" class="split-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: QUOTIENT DFA & STATE MAPPING -->
+      <div id="tab-quotient" class="tab-panel">
+        <div id="proof-banner" class="proof-banner"></div>
+
+        <div class="quotient-grid">
+          <div class="info-card">
+            <h3>State Equivalence &amp; Reduction Mapping</h3>
+            <div class="table-scroll">
+              <table id="mapping-table" class="data-table"></table>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3>Minimized Formal 5-Tuple M′</h3>
+            <div id="formal-tuple-box" class="formal-box"></div>
+            <h4>Minimized Transition Table δ′</h4>
+            <div class="table-scroll">
+              <table id="min-transition-table" class="data-table"></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card" style="margin-top: 14px;">
+          <h3>Original Transition Table δ (Reference)</h3>
+          <div class="table-scroll">
+            <table id="orig-transition-table" class="data-table"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: STRING TESTER & VALIDATION SUITE -->
+      <div id="tab-validation" class="tab-panel">
+        <div class="validation-split">
+          <div class="info-card">
+            <h3>Synchronized String Equivalence Tester</h3>
+            <p class="muted">Trace any string (use <code>ε</code> or blank for empty string) simultaneously on Original M and Minimized M′.</p>
+            <div class="string-input-row">
+              <input id="trace-input" type="text" placeholder="e.g. 0101 or ε" value="0101" />
+              <button id="btn-trace-run" class="btn btn-primary btn-small" type="button">Trace String</button>
+            </div>
+            <div id="sample-string-chips" class="sample-chips"></div>
+
+            <div class="stepper-bar compact">
+              <div class="stepper-controls">
+                <button id="str-reset" class="btn btn-tiny btn-secondary" type="button">⏮</button>
+                <button id="str-prev" class="btn btn-tiny btn-secondary" type="button">◀</button>
+                <button id="str-play" class="btn btn-tiny btn-primary" type="button">▶ Play</button>
+                <button id="str-next" class="btn btn-tiny btn-secondary" type="button">▶</button>
+                <button id="str-end" class="btn btn-tiny btn-secondary" type="button">⏭</button>
+              </div>
+              <span id="str-step-label" class="step-badge">Step 0 / 0</span>
+            </div>
+
+            <div id="trace-verdict-banner" class="verdict-banner"></div>
+            <div class="trace-svgs">
+              <div class="trace-svg-box">
+                <div class="trace-svg-title">Original DFA Trace</div>
+                <svg id="svg-trace-orig" class="dfa-svg small" viewBox="0 0 600 280"></svg>
+              </div>
+              <div class="trace-svg-box">
+                <div class="trace-svg-title">Minimized DFA Trace</div>
+                <svg id="svg-trace-min" class="dfa-svg small" viewBox="0 0 600 280"></svg>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="trace-steps-table" class="data-table"></table>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <div class="suite-header">
+              <div>
+                <h3>Automated Benchmark &amp; Edge-Case Validation Suite</h3>
+                <p class="muted">Compares expected vs. generated states, equivalence classes, Product-DFA proof, and test strings.</p>
+              </div>
+              <button id="btn-run-suite" class="btn btn-primary btn-small" type="button">Run All 8 Test Cases</button>
+            </div>
+            <div id="suite-summary" class="suite-summary"></div>
+            <div class="table-scroll">
+              <table id="suite-table" class="data-table"></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/graph.js"></script>
+  <script src="/js/stepper.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
